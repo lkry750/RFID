@@ -6,6 +6,10 @@ const writeButton = document.querySelector("#write");
 const readButton = document.querySelector("#read");
 const cancelButton = document.querySelector("#cancel");
 const photoTypes = new Set(["image/jpeg", "image/png", "image/webp"]);
+const photoInput = document.querySelector("#photo");
+const photoStatus = document.querySelector("#photo-status");
+const samplePhoto = document.querySelector("#sample-photo");
+let photoData = null;
 let activeOperation = null;
 
 function setOperation(operation) {
@@ -16,7 +20,7 @@ function setOperation(operation) {
   cancelButton.hidden = operation === null;
 }
 
-async function runOperation(waitingMessage, perform) {
+async function runOperation(waitingMessage, perform, failureHint = "") {
   if (activeOperation) return;
 
   const operation = new AbortController();
@@ -27,7 +31,7 @@ async function runOperation(waitingMessage, perform) {
     await perform(new NDEFReader(), operation.signal);
   } catch (error) {
     if (!operation.signal.aborted) {
-      status.textContent = `操作に失敗しました。NFCの設定、権限、タグの対応形式を確認してください。(${error.name})`;
+      status.textContent = `操作に失敗しました。NFCの設定、権限、タグの対応形式を確認してください。(${error.name}) ${failureHint}`;
     }
   } finally {
     operation.abort();
@@ -46,13 +50,46 @@ function readOnce(reader, signal) {
   });
 }
 
+photoInput?.addEventListener("change", async () => {
+  const photo = photoInput.files[0];
+  photoData = null;
+  if (!photo) {
+    photoStatus.textContent = "写真が選択されていません。";
+    return;
+  }
+  if (!photoTypes.has(photo.type)) {
+    photoStatus.textContent = "JPEG、PNG、WebPのいずれかを選んでください。";
+    return;
+  }
+
+  photoStatus.textContent = "画像を準備しています。";
+  try {
+    const data = await photo.arrayBuffer();
+    if (photoInput.files[0] !== photo) return;
+    photoData = data;
+    photoStatus.textContent = `${photo.name}（${photo.size.toLocaleString("ja-JP")} B）。NDEFの管理情報の分も容量が必要です。`;
+  } catch {
+    if (photoInput.files[0] === photo) {
+      photoStatus.textContent = "画像ファイルを読み取れませんでした。";
+    }
+  }
+});
+
+samplePhoto?.addEventListener("click", () => {
+  const png = Uint8Array.from(atob("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGNgKGAAAADkAHH1iECRAAAAAElFTkSuQmCC"), (byte) => byte.charCodeAt(0));
+  const transfer = new DataTransfer();
+  transfer.items.add(new File([png], "sample.png", { type: "image/png" }));
+  photoInput.files = transfer.files;
+  photoInput.dispatchEvent(new Event("change"));
+});
+
 form?.addEventListener("submit", (event) => {
   event.preventDefault();
   if (writeButton.disabled) return;
 
   const text = document.querySelector("#message").value;
   const url = document.querySelector("#url").value.trim();
-  const photo = document.querySelector("#photo").files[0];
+  const photo = photoInput.files[0];
   const records = [];
 
   if (text.trim()) records.push({ recordType: "text", data: text, lang: "ja" });
@@ -66,8 +103,8 @@ form?.addEventListener("submit", (event) => {
     }
     records.push({ recordType: "url", data: url });
   }
-  if (photo && !photoTypes.has(photo.type)) {
-    status.textContent = "JPEG、PNG、WebPのいずれかを選んでください。";
+  if (photo && !photoData) {
+    status.textContent = photoStatus.textContent;
     return;
   }
   if (!records.length && !photo) {
@@ -75,15 +112,14 @@ form?.addEventListener("submit", (event) => {
     return;
   }
 
+  if (photo) records.push({ recordType: "mime", mediaType: photo.type, data: photoData });
+  const failureHint = photo
+    ? `画像は${photo.size.toLocaleString("ja-JP")} Bです。容量を切り分けるには、テキストとURLを空にして実験用PNGだけで試してください。`
+    : "";
   runOperation("書き込み待機中。タグを1枚かざしてください。", async (reader, signal) => {
-    if (photo) {
-      const data = await photo.arrayBuffer();
-      if (signal.aborted) return;
-      records.push({ recordType: "mime", mediaType: photo.type, data });
-    }
     await reader.write({ records }, { signal });
     if (!signal.aborted) status.textContent = "書き込みました。タグを離し、ヘッダーの「read」から読み取れます。";
-  });
+  }, failureHint);
 });
 
 readButton?.addEventListener("click", () => {

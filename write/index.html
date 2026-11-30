@@ -32,7 +32,8 @@
         <details>
           <summary>写真</summary>
           <input id="photo" type="file" accept="image/jpeg,image/png,image/webp" aria-label="写真">
-          <small>JPEG、PNG、WebP。タグの容量に収まる画像を選んでください。</small>
+          <button id="sample-photo" type="button">実験用PNGを選ぶ（69 B）</button>
+          <small id="photo-status" role="status">JPEG、PNG、WebPに対応。写真本体とNDEFの管理情報がタグの容量に収まる必要があります。</small>
         </details>
         <button id="write" disabled>書き込む</button>
       </fieldset>
