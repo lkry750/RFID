@@ -77,7 +77,7 @@ form?.addEventListener("submit", (event) => {
 
   runOperation("書き込み待機中。タグを1枚かざしてください。", async (reader, signal) => {
     await reader.write({ records }, { signal });
-    if (!signal.aborted) status.textContent = "書き込みました。タグを離し、RFID実験のトップから読み取れます。";
+    if (!signal.aborted) status.textContent = "書き込みました。タグを離し、ヘッダーの「read」から読み取れます。";
   });
 });
 

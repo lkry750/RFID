@@ -14,6 +14,7 @@ button:disabled { opacity: .5; cursor: default; }
 small { display: block; margin-top: .65rem; }
 .site-header { background: white; border-bottom: 1px solid #bccfc5; }
 .site-header nav { max-width: 42rem; margin: auto; padding: .8rem 1rem; display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.site-links { display: flex; gap: 1rem; }
 .site-header a { color: #195a46; }
 .site-name { font-size: 1.2rem; font-weight: 700; }
 [aria-current="page"] { font-weight: 700; }
