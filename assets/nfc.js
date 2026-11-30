@@ -5,6 +5,7 @@ const fields = document.querySelector("#fields");
 const writeButton = document.querySelector("#write");
 const readButton = document.querySelector("#read");
 const cancelButton = document.querySelector("#cancel");
+const photoTypes = new Set(["image/jpeg", "image/png", "image/webp"]);
 let activeOperation = null;
 
 function setOperation(operation) {
@@ -51,31 +52,35 @@ form?.addEventListener("submit", (event) => {
 
   const text = document.querySelector("#message").value;
   const url = document.querySelector("#url").value.trim();
-  const json = document.querySelector("#json").value.trim();
+  const photo = document.querySelector("#photo").files[0];
   const records = [];
 
   if (text.trim()) records.push({ recordType: "text", data: text, lang: "ja" });
-  if (url) records.push({ recordType: "url", data: url });
-  if (json) {
+  if (url) {
     try {
-      JSON.parse(json);
+      new URL(url);
     } catch {
-      status.textContent = "JSONの形式を確認してください。";
-      document.querySelector("#json").focus();
+      status.textContent = "https:// などで始まるURLを入力してください。";
+      document.querySelector("#url").focus();
       return;
     }
-    records.push({
-      recordType: "mime",
-      mediaType: "application/json",
-      data: new TextEncoder().encode(json),
-    });
+    records.push({ recordType: "url", data: url });
   }
-  if (!records.length) {
-    status.textContent = "テキスト、URL、JSONのいずれかを入力してください。";
+  if (photo && !photoTypes.has(photo.type)) {
+    status.textContent = "JPEG、PNG、WebPのいずれかを選んでください。";
+    return;
+  }
+  if (!records.length && !photo) {
+    status.textContent = "テキスト、URL、写真のいずれかを指定してください。";
     return;
   }
 
   runOperation("書き込み待機中。タグを1枚かざしてください。", async (reader, signal) => {
+    if (photo) {
+      const data = await photo.arrayBuffer();
+      if (signal.aborted) return;
+      records.push({ recordType: "mime", mediaType: photo.type, data });
+    }
     await reader.write({ records }, { signal });
     if (!signal.aborted) status.textContent = "書き込みました。タグを離し、ヘッダーの「read」から読み取れます。";
   });
@@ -88,25 +93,37 @@ readButton?.addEventListener("click", () => {
       const event = await readOnce(reader, signal);
       if (signal.aborted) return;
 
-      const records = event.message.records.map((record) => {
+      result.replaceChildren();
+      for (const record of event.message.records) {
+        const item = document.createElement("p");
         switch (record.recordType) {
           case "text":
-            return `テキスト\n${new TextDecoder(record.encoding || "utf-8").decode(record.data)}`;
+            item.textContent = `テキスト\n${new TextDecoder(record.encoding || "utf-8").decode(record.data)}`;
+            break;
           case "url":
           case "absolute-url":
-            return `URL\n${new TextDecoder().decode(record.data)}`;
+            item.textContent = `URL\n${new TextDecoder().decode(record.data)}`;
+            break;
           case "mime":
-            if (record.mediaType === "application/json") {
-              return `JSON\n${new TextDecoder().decode(record.data)}`;
+            item.textContent = `MIME：${record.mediaType}`;
+            if (photoTypes.has(record.mediaType) && record.data?.byteLength) {
+              const image = document.createElement("img");
+              const source = URL.createObjectURL(new Blob([record.data], { type: record.mediaType }));
+              image.alt = "タグから読み取った写真";
+              image.onload = image.onerror = () => URL.revokeObjectURL(source);
+              item.append(image);
+              image.src = source;
             }
-            return `MIME：${record.mediaType}`;
+            break;
           case "empty":
-            return "空のレコード";
+            item.textContent = "空のレコード";
+            break;
           default:
-            return `レコード種別：${record.recordType}`;
+            item.textContent = `レコード種別：${record.recordType}`;
         }
-      });
-      result.textContent = records.join("\n\n") || "タグにデータがありません。";
+        result.append(item);
+      }
+      if (!event.message.records.length) result.textContent = "タグにデータがありません。";
       status.textContent = "読み取りました。";
     } catch (error) {
       result.textContent = "読み取ったデータはありません。";

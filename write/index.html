@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>タグに書き込む | RFID</title>
+  <title>write | RFID</title>
   <link rel="stylesheet" href="../assets/style.css">
   <script src="../assets/nfc.js" defer></script>
 </head>
@@ -18,23 +18,26 @@
     </nav>
   </header>
   <main>
-    <h1>タグに書き込む</h1>
     <p id="status" role="status">動作環境を確認しています。</p>
-    <section aria-label="タグに書き込む">
-      <form id="write-form">
-        <p>保存したい項目を1つ以上入力してください。空欄はスキップします。</p>
-        <fieldset id="fields">
-          <label for="message">テキスト</label>
-          <textarea id="message" placeholder="RFIDテスト01"></textarea>
-          <label for="url">URL</label>
-          <input id="url" type="url" placeholder="https://example.com/">
-          <label for="json">JSON</label>
-          <textarea id="json" placeholder='{"id":"T001","value":23}' spellcheck="false"></textarea>
-          <button id="write" disabled>書き込みを開始</button>
-        </fieldset>
-        <small>書き込むと、タグ内の既存のNDEFデータが置き換わります。</small>
-      </form>
-    </section>
+    <form id="write-form">
+      <fieldset id="fields">
+        <details>
+          <summary>テキスト</summary>
+          <textarea id="message" rows="1" aria-label="テキスト"></textarea>
+        </details>
+        <details>
+          <summary>URL</summary>
+          <textarea id="url" rows="1" inputmode="url" spellcheck="false" aria-label="URL"></textarea>
+        </details>
+        <details>
+          <summary>写真</summary>
+          <input id="photo" type="file" accept="image/jpeg,image/png,image/webp" aria-label="写真">
+          <small>JPEG、PNG、WebP。タグの容量に収まる画像を選んでください。</small>
+        </details>
+        <button id="write" disabled>書き込む</button>
+      </fieldset>
+      <small>タグ内の既存のNDEFデータは上書きされます。</small>
+    </form>
     <button id="cancel" type="button" hidden>待機をキャンセル</button>
   </main>
 </body>
