@@ -129,55 +129,12 @@ readButton?.addEventListener("click", () => {
       const event = await readOnce(reader, signal);
       if (signal.aborted) return;
 
-      result.replaceChildren();
-      for (const record of event.message.records) {
-        const item = document.createElement("p");
-        switch (record.recordType) {
-          case "text":
-            item.textContent = `テキスト\n${new TextDecoder(record.encoding || "utf-8").decode(record.data)}`;
-            break;
-          case "url":
-          case "absolute-url":
-            item.textContent = `URL\n${new TextDecoder().decode(record.data)}`;
-            break;
-          case "mime":
-            if (!photoTypes.has(record.mediaType)) {
-              item.textContent = `MIME：${record.mediaType}`;
-              break;
-            }
-
-            const bytes = record.data?.byteLength ?? 0;
-            item.textContent = `写真（${record.mediaType}、${bytes.toLocaleString("ja-JP")} B）`;
-            if (bytes === 0) {
-              item.append("。画像データが空です。");
-              break;
-            }
-
-            const image = document.createElement("img");
-            const source = URL.createObjectURL(new Blob([record.data], { type: record.mediaType }));
-            image.alt = "タグから読み取った写真";
-            image.onload = () => {
-              item.firstChild.appendData(` ${image.naturalWidth} × ${image.naturalHeight} px`);
-              URL.revokeObjectURL(source);
-            };
-            image.onerror = () => {
-              image.remove();
-              item.append("。画像データは読み取れましたが、表示できませんでした。");
-              URL.revokeObjectURL(source);
-            };
-            item.append(image);
-            image.src = source;
-            break;
-          case "empty":
-            item.textContent = "空のレコード";
-            break;
-          default:
-            item.textContent = `レコード種別：${record.recordType}`;
-        }
-        result.append(item);
-      }
-      if (!event.message.records.length) result.textContent = "タグにデータがありません。";
-      status.textContent = "読み取りました。";
+      const texts = event.message.records
+        .filter((record) => record.recordType === "text")
+        .map((record) => new TextDecoder(record.encoding || "utf-8").decode(record.data));
+      const hasText = texts.some((text) => text.length > 0);
+      result.textContent = hasText ? texts.join("\n\n") : "このタグにテキストは入っていません。";
+      status.textContent = hasText ? "テキストを読み取りました。" : "タグを検出しました。";
     } catch (error) {
       result.textContent = "読み取ったデータはありません。";
       throw error;

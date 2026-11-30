@@ -11,4 +11,3 @@ textarea { display: block; box-sizing: border-box; width: 100%; margin-top: .3re
 small { display: block; margin-top: .3rem; }
 #cancel { margin-top: .6rem; }
 #result { white-space: pre-wrap; overflow-wrap: anywhere; }
-#result img { display: block; max-width: 100%; height: auto; }
