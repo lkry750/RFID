@@ -141,15 +141,32 @@ readButton?.addEventListener("click", () => {
             item.textContent = `URL\n${new TextDecoder().decode(record.data)}`;
             break;
           case "mime":
-            item.textContent = `MIME：${record.mediaType}`;
-            if (photoTypes.has(record.mediaType) && record.data?.byteLength) {
-              const image = document.createElement("img");
-              const source = URL.createObjectURL(new Blob([record.data], { type: record.mediaType }));
-              image.alt = "タグから読み取った写真";
-              image.onload = image.onerror = () => URL.revokeObjectURL(source);
-              item.append(image);
-              image.src = source;
+            if (!photoTypes.has(record.mediaType)) {
+              item.textContent = `MIME：${record.mediaType}`;
+              break;
             }
+
+            const bytes = record.data?.byteLength ?? 0;
+            item.textContent = `写真（${record.mediaType}、${bytes.toLocaleString("ja-JP")} B）`;
+            if (bytes === 0) {
+              item.append("。画像データが空です。");
+              break;
+            }
+
+            const image = document.createElement("img");
+            const source = URL.createObjectURL(new Blob([record.data], { type: record.mediaType }));
+            image.alt = "タグから読み取った写真";
+            image.onload = () => {
+              item.firstChild.appendData(` ${image.naturalWidth} × ${image.naturalHeight} px`);
+              URL.revokeObjectURL(source);
+            };
+            image.onerror = () => {
+              image.remove();
+              item.append("。画像データは読み取れましたが、表示できませんでした。");
+              URL.revokeObjectURL(source);
+            };
+            item.append(image);
+            image.src = source;
             break;
           case "empty":
             item.textContent = "空のレコード";
