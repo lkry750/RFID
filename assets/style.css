@@ -20,3 +20,5 @@ small { display: block; margin-top: .65rem; }
 [aria-current="page"] { font-weight: 700; }
 fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
 input { width: 100%; margin: .4rem 0 1rem; padding: .65rem; font: inherit; border: 1px solid #688477; border-radius: .5rem; }
+.home-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; margin-top: 1rem; }
+.home-actions a { display: block; padding: 1rem; border-radius: .5rem; background: #195a46; color: white; font-weight: 700; text-align: center; }

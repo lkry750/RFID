@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>タグを読み取る | RFID</title>
+  <link rel="stylesheet" href="../assets/style.css">
+  <script src="../assets/nfc.js" defer></script>
+</head>
+<body>
+  <header class="site-header">
+    <nav aria-label="メインナビゲーション">
+      <a class="site-name" href="../">RFID</a>
+      <div class="site-links">
+        <a href="./" aria-current="page">read</a>
+        <a href="../write/">write</a>
+      </div>
+    </nav>
+  </header>
+  <main>
+    <h1>タグを読み取る</h1>
+    <p id="status" role="status">動作環境を確認しています。</p>
+    <section aria-label="タグを読み取る">
+      <button id="read" type="button" disabled>読み取りを開始</button>
+      <p id="result" aria-live="polite">読み取ったデータがここに表示されます。</p>
+    </section>
+    <button id="cancel" type="button" hidden>待機をキャンセル</button>
+  </main>
+</body>
+</html>
