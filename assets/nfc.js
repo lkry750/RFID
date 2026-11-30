@@ -1,7 +1,7 @@
 const status = document.querySelector("#status");
 const result = document.querySelector("#result");
 const form = document.querySelector("#write-form");
-const message = document.querySelector("#message");
+const fields = document.querySelector("#fields");
 const writeButton = document.querySelector("#write");
 const readButton = document.querySelector("#read");
 const cancelButton = document.querySelector("#cancel");
@@ -9,8 +9,9 @@ let activeOperation = null;
 
 function setOperation(operation) {
   activeOperation = operation;
-  writeButton.disabled = operation !== null;
-  readButton.disabled = operation !== null;
+  if (writeButton) writeButton.disabled = operation !== null;
+  if (fields) fields.disabled = operation !== null;
+  if (readButton) readButton.disabled = operation !== null;
   cancelButton.hidden = operation === null;
 }
 
@@ -44,18 +45,43 @@ function readOnce(reader, signal) {
   });
 }
 
-form.addEventListener("submit", (event) => {
+form?.addEventListener("submit", (event) => {
   event.preventDefault();
-  if (writeButton.disabled || !message.value.trim()) return;
+  if (writeButton.disabled) return;
 
-  const value = message.value;
+  const text = document.querySelector("#message").value;
+  const url = document.querySelector("#url").value.trim();
+  const json = document.querySelector("#json").value.trim();
+  const records = [];
+
+  if (text.trim()) records.push({ recordType: "text", data: text, lang: "ja" });
+  if (url) records.push({ recordType: "url", data: url });
+  if (json) {
+    try {
+      JSON.parse(json);
+    } catch {
+      status.textContent = "JSONの形式を確認してください。";
+      document.querySelector("#json").focus();
+      return;
+    }
+    records.push({
+      recordType: "mime",
+      mediaType: "application/json",
+      data: new TextEncoder().encode(json),
+    });
+  }
+  if (!records.length) {
+    status.textContent = "テキスト、URL、JSONのいずれかを入力してください。";
+    return;
+  }
+
   runOperation("書き込み待機中。タグを1枚かざしてください。", async (reader, signal) => {
-    await reader.write({ records: [{ recordType: "text", data: value, lang: "ja" }] }, { signal });
-    if (!signal.aborted) status.textContent = "書き込みました。タグを離してから読み取りを試せます。";
+    await reader.write({ records }, { signal });
+    if (!signal.aborted) status.textContent = "書き込みました。タグを離し、RFID実験のトップから読み取れます。";
   });
 });
 
-readButton.addEventListener("click", () => {
+readButton?.addEventListener("click", () => {
   result.textContent = "読み取り待機中";
   runOperation("読み取り待機中。タグを1枚かざしてください。", async (reader, signal) => {
     try {
@@ -65,17 +91,22 @@ readButton.addEventListener("click", () => {
       const records = event.message.records.map((record) => {
         switch (record.recordType) {
           case "text":
-            return new TextDecoder(record.encoding || "utf-8").decode(record.data);
+            return `テキスト\n${new TextDecoder(record.encoding || "utf-8").decode(record.data)}`;
           case "url":
           case "absolute-url":
-            return new TextDecoder().decode(record.data);
+            return `URL\n${new TextDecoder().decode(record.data)}`;
+          case "mime":
+            if (record.mediaType === "application/json") {
+              return `JSON\n${new TextDecoder().decode(record.data)}`;
+            }
+            return `MIME：${record.mediaType}`;
           case "empty":
             return "空のレコード";
           default:
             return `レコード種別：${record.recordType}`;
         }
       });
-      result.textContent = records.join("\n") || "タグにデータがありません。";
+      result.textContent = records.join("\n\n") || "タグにデータがありません。";
       status.textContent = "読み取りました。";
     } catch (error) {
       result.textContent = "読み取ったデータはありません。";
@@ -95,5 +126,7 @@ if (!window.isSecureContext) {
   status.textContent = "Web NFCに対応したAndroidのChromeで開いてください。";
 } else {
   setOperation(null);
-  status.textContent = "読み取りまたは書き込みを開始してください。";
+  status.textContent = writeButton
+    ? "入力して書き込みを開始してください。"
+    : "読み取りを開始し、スマホの背面にタグをかざしてください。";
 }

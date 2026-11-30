@@ -3,46 +3,23 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>NFC 読み書き実験</title>
-  <script src="./nfc.js" defer></script>
-  <style>
-    * { box-sizing: border-box; }
-    body { margin: 0; background: #edf3ef; color: #172c25; font: 1rem/1.6 system-ui, sans-serif; }
-    main { max-width: 42rem; margin: auto; padding: 2.5rem 1rem; }
-    h1 { margin: 0 0 .4rem; font-size: clamp(1.8rem, 6vw, 2.6rem); }
-    h2 { margin: 0 0 .8rem; font-size: 1.2rem; }
-    header p { margin: 0 0 1.5rem; }
-    section { margin: 1rem 0; padding: 1.25rem; border: 1px solid #bccfc5; border-radius: .9rem; background: white; }
-    textarea, button { font: inherit; border-radius: .5rem; }
-    textarea { display: block; width: 100%; min-height: 6rem; margin: .4rem 0 1rem; padding: .65rem; border: 1px solid #688477; resize: vertical; }
-    button { padding: .55rem .9rem; color: white; background: #195a46; border: 1px solid #195a46; cursor: pointer; }
-    button:disabled { opacity: .5; cursor: default; }
-    #cancel { background: white; color: #195a46; }
-    #status { padding: .8rem 1rem; background: #dceae2; border-radius: .5rem; }
-    #result { white-space: pre-wrap; overflow-wrap: anywhere; }
-    small { display: block; margin-top: .65rem; }
-  </style>
+  <title>タグを読み取る | RFID実験</title>
+  <link rel="stylesheet" href="./assets/style.css">
+  <script src="./assets/nfc.js" defer></script>
 </head>
 <body>
+  <header class="site-header">
+    <nav aria-label="メインナビゲーション">
+      <a class="site-name" href="./" aria-current="page">RFID実験</a>
+      <a href="./write/">書き込み</a>
+    </nav>
+  </header>
   <main>
-    <header>
-      <h1>NFC 読み書き実験</h1>
-      <p>AndroidのChromeで開き、スマホの背面にNFCタグをかざしてください。</p>
-    </header>
+    <h1>タグを読み取る</h1>
     <p id="status" role="status">動作環境を確認しています。</p>
-    <section>
-      <h2>書き込む</h2>
-      <form id="write-form">
-        <label for="message">タグに保存するテキスト</label>
-        <textarea id="message" placeholder="RFIDテスト01" required></textarea>
-        <button id="write" disabled>書き込みを開始</button>
-        <small>書き込むと、タグ内の既存のNDEFデータが置き換わります。</small>
-      </form>
-    </section>
-    <section>
-      <h2>読み取る</h2>
+    <section aria-label="タグを読み取る">
       <button id="read" type="button" disabled>読み取りを開始</button>
-      <p id="result">読み取ったデータがここに表示されます。</p>
+      <p id="result" aria-live="polite">読み取ったデータがここに表示されます。</p>
     </section>
     <button id="cancel" type="button" hidden>待機をキャンセル</button>
   </main>
